@@ -1,6 +1,6 @@
 # Inspection Rover (RAS)
 
-This is the version of the Inspection Rover example used for the paper in the Robtocis and Autonomous Systems journal.
+This is the version of the Inspection Rover example used for the paper in the Robotics and Autonomous Systems journal.
 
 ## RoboChart Model
 

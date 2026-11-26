@@ -1,4 +1,4 @@
--- Overall inspeaction rover process
+-- Overall inspection rover process
 include "defs.csp"
 include "agent.csp"
 include "localisation.csp" 

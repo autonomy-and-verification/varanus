@@ -1,10 +1,19 @@
 -- Abstract inspection rover
 
---Guarantee A: If the Robot is at waypoint i and it has inspected that waypoint and the radition level was not dangerous, then it will move to the next waypoint or to the original waypoint (the exit) if there is no next waypoint.
+--Guarantee A: If the Robot is at waypoint i and it has inspected that waypoint and the radiation level was not dangerous, then it will move to the next waypoint or to the original waypoint (the exit) if there is no next waypoint.
 
 -- Guarantee B: And, if the Robot is at waypoint i and it has not been inspected, then the Robot will inspect it.
 
 -- Guarantee C: And, if the Robot inspects a waypoint and the radiation level is dangerous, then the Robot will return to the original waypoint (the exit)
+
+-- Requirements
+--
+-- REQ1: Rover shall inspect each waypoint unless radiation level is Red or Orange,
+-- REQ2: Rover shall inspect each waypoint at least once,
+-- REQ3: Rover shall abort and return to the entrance if radiation level is Red or Orange, 
+-- REQ4: Rover shall complete all inspections or abort due to Red or Orange radiation level.
+
+
 include "rover_defs.csp"
 transparent diamond
 transparent normal
@@ -97,3 +106,55 @@ assert ROVER_SYSTEM\{|inspect, move, arrived_at, inspected, radiation_level|} :[
 assert ROVER_SYSTEM\{|mission_start, mission_complete, mission_abort|} :[deadlock free]
 assert ROVER_SYSTEM\{|mission_start, mission_complete, mission_abort|} :[divergence free]
 assert ROVER_SYSTEM\{|mission_start, mission_complete, mission_abort|} :[deterministic]
+
+
+-- Check REQ1: Rover shall inspect each waypoint unless radiation level is Red or Orange
+
+alphaREQ1 = {|inspected, radiation_level|}
+REQ1(InspectedWPs) = 
+	inspected?wp ->  (if diff(waypointID, union(InspectedWPs, {wp})) == {}  then SKIP else  REQ1(union(InspectedWPs, {wp})) )
+	[]
+	radiation_level?r:({Red, Orange}) -> SKIP
+	[]
+	radiation_level?Green -> REQ1(InspectedWPs)
+
+assert ROVER_SYSTEM\(diff(Events, alphaREQ1))   [T= REQ1({})
+
+
+-- Check REQ2: Rover shall inspect each waypoint at least once
+alphaREQ2 = {|inspected|}
+REQ2(InspectedWPs) = 
+	inspected?wp:(InspectedWPs) -> REQ2(InspectedWPs)
+	[]
+	inspected?wp:(diff(waypointID, InspectedWPs)) -> (if diff(waypointID, union(InspectedWPs, {wp})) == {}  then SKIP else  REQ2(union(InspectedWPs, {wp})) ) 
+	
+	 		 
+
+assert ROVER_SYSTEM\(diff(Events, alphaREQ2))   [T= REQ2({})
+
+--Check REQ3: Rover shall return to the entrance and abort if radiation level is Red or Orange
+alphaREQ3 = {|radiation_level, move, mission_abort, mission_complete |}
+REQ3 = 
+    radiation_level?Green -> REQ3
+    []
+    move?wp:({1..5}) -> REQ3
+    []
+    radiation_level?r:({Red, Orange}) -> move.0 -> mission_abort -> SKIP 
+    
+assert ROVER_SYSTEM\(diff(Events, alphaREQ3))   [T= REQ3
+
+
+-- Check  REQ4: Rover shall complete all inspections or abort due to Red or Orange radiation level
+
+alphaREQ4 = {|inspected, mission_complete, mission_abort, move, radiation_level |}
+REQ4(InspectedWPs) = 
+move?wp:({0..5}) -> inspected.wp ->  (if diff(waypointID, union(InspectedWPs, {wp})) == {} 
+			  then mission_complete -> SKIP
+			  else  REQ4(union(InspectedWPs, {wp})) 
+			  )
+[]
+radiation_level?Green -> REQ4(InspectedWPs)
+[]
+radiation_level?r:({Red, Orange}) -> move.0 -> mission_abort -> SKIP
+
+assert ROVER_SYSTEM\(diff(Events, alphaREQ4)) [T= REQ4({})
