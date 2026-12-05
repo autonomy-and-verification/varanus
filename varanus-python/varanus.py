@@ -13,7 +13,7 @@ import yaml
 ################
 ###CONSTANTS###
 VERSION_NUM = '0.9.6'
-
+LOG_LEVEL = logging.DEBUG
 IP = '127.0.0.1'
 PORT = 5087
 ###############
@@ -95,13 +95,13 @@ else:
 ################
 # set to the name of the scenario
 logFileName = CHECK_NAME
-log_level = logging.INFO
+
 
 if not os.path.exists(LOG_PATH):
     os.mkdir(LOG_PATH)
 
 varanus_logger = logging.getLogger("varanus")
-varanus_logger.setLevel(log_level)
+varanus_logger.setLevel(LOG_LEVEL)
 
 formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 
@@ -215,7 +215,7 @@ def run(check_type):
         build_end = time.time()
 
         continue_monitoring = mon.check_for_non_determinism(MAIN_PROCESS, ALPHABET, set(COMMON_ALPHA))
-
+        #continue_monitoring=True
         if continue_monitoring:
             varanus_logger.info("+++ starting monitoring against " + MAIN_PROCESS + " +++")
             check_start = time.time()

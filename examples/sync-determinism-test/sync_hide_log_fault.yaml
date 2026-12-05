@@ -1,0 +1,7 @@
+---
+alphabet: [get, set, input_call, output_ret, output_call, input_ret]
+common_alphabet: [input_call, output_ret, output_call, input_ret]
+model: "syncing.csp"  
+main_process: "SYNC"
+trace_file: "test-traces/scen2.json" # Should pass
+name: "syncing_test-visible-fail"

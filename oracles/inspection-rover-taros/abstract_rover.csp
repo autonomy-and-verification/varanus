@@ -77,9 +77,9 @@ RAD_MON(rad) =
 	mission_complete -> SKIP
 	
 ROVER_SYSTEM2 =
-mission_start ->
+mission_start -> 
 (	
-	ROVER2(waypointID) 
+	move.0 -> ROVER2(diff(waypointID,{0})) 
 	[|{|mission_abort, mission_complete, get_rad|}|]
 	RAD_MON(Green)
 )--\{|get_rad|}
@@ -165,7 +165,19 @@ ROVER_INSPECTING(WaypointSet, Rad, wp) =
 	[]
 	radiation_level?r:({Red, Orange}) -> ROVER_ABORT
 	
-ROVER_ABORT = move.0 -> mission_abort -> SKIP
+ROVER_ABORT = 
+	ROVER_ABORT_MOVE
+		[|{|mission_abort|}|]
+	ROVER_ABORT_RAD
+	
+	
+ROVER_ABORT_MOVE =
+ move.0 -> mission_abort -> SKIP
+
+ROVER_ABORT_RAD = 
+	radiation_level?_ -> ROVER_ABORT_RAD
+	[]
+	mission_abort -> SKIP
 
 	
 ROVER_SYSTEM4 =

@@ -1,0 +1,6 @@
+{"topic": "input_call", "data": 3, "time" : 0}
+
+{"topic": "input_ret", "data": null , "time" : 1}
+{"topic": "output_call", "data": null , "time" : 1}
+
+{"topic": "output_ret", "data": 3 , "time" : 1}

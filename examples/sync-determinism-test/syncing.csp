@@ -1,0 +1,39 @@
+num = {1,2,3}
+
+channel get, set : num
+channel input_call, output_ret: num
+channel output_call, input_ret
+
+MEMORY(current_num) =
+get!current_num -> MEMORY(current_num)
+[]
+set?new_num -> MEMORY(new_num)
+
+INTERFACE = 
+input_call?a_num -> set!a_num -> input_ret -> INTERFACE
+[]
+output_call -> get?a_num -> output_ret!a_num -> INTERFACE 
+
+SYNC =
+  INTERFACE
+  [|{| get, set |}|]
+  MEMORY(1)
+
+assert SYNC :[deadlock free]:
+assert SYNC :[divergence free]:
+assert SYNC :[deterministic]:
+
+assert SYNC\{|get, set|} :[deadlock free]:
+assert SYNC\{|get, set|} :[divergence free]:
+assert SYNC\{|get, set|} :[deterministic]:
+
+
+assert INTERFACE :[deadlock free]:
+assert INTERFACE :[divergence free]:
+assert INTERFACE :[deterministic]:
+
+assert MEMORY(1) :[deadlock free]:
+assert MEMORY(1) :[divergence free]:
+assert MEMORY(1) :[deterministic]:
+
+
