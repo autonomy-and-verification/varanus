@@ -20,7 +20,7 @@ class State(object):
         """Adds a Transition object to this State's list of transitions"""
         if self.transitions is None:
             self.transitions = {}
-
+        # TODO bespoke fix for taus. Python dictionaries cannot have duplicates, but all taus are the same so need to map tau to multiple transitions.
         self.transitions[transition.name] = transition
         if transition.isTerminate:
             self.has_terminate_transition = True
@@ -333,8 +333,8 @@ class CSPStateMachine(object):
         return result
 
     def explore_taus(self, transition_name):
-        """Explores tau transitions (to _TAU_DEPTH) from the current state to see if the event can be found in subsequent states
-        Returns state with matching outgoing transition or None"""
+        """Explores tau transitions (to _TAU_DEPTH) from the current state to see if an event with name transition_name
+        can be found in subsequent states. Returns state with matching outgoing transition or None"""
         varanus_logger.debug("explore_taus called in state: " + str(self.current_state) + " looking for state that has " + transition_name)
         assert (self.current_state is not None)
         assert (self.current_state.has_tau)
@@ -347,15 +347,18 @@ class CSPStateMachine(object):
             # should handle this better, but it shouldn't fail if the input files are right.
             assert(state_to_check.has_tau)
             tau_transition = state_to_check.transitions[Transition._TAU]
+            print(str(type(tau_transition)))    
             destination = tau_transition.get_destination()
             print(str(tau_transition))
 
-            next_current_state = destination.transit(transition_name)
+            #Looks for a transition with the name of the SUA event
+            next_current_state = destination.transit(transition_name) 
             if next_current_state is not None:
                 return next_current_state
             else:
                 state_to_check = destination
                 depth += 1
+
     def to_DOT(self):
         dot_string = "digraph CSPProcess{\nbgcolor = grey\n"
 

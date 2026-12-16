@@ -37,3 +37,66 @@ assert MEMORY(1) :[divergence free]:
 assert MEMORY(1) :[deterministic]:
 
 
+
+INTERFACE2 = 
+  input_call?a_num -> set!a_num -> input_ret -> INTERFACE2
+  []
+  output_call ->
+  	(
+  		get?a_num:{1} -> output_ret!a_num -> INTERFACE2
+  		[]
+  		get?a_num:{2} -> output_ret!3 -> INTERFACE2
+  		[]
+  		get?a_num:{3} -> output_ret!2 -> INTERFACE2
+  	)	
+
+
+SYNC2 = 
+  INTERFACE2
+  [|{| get, set |}|]
+  MEMORY(1)
+  
+  
+assert SYNC2 :[deadlock free]:
+assert SYNC2 :[divergence free]:
+assert SYNC2 :[deterministic]:
+
+assert SYNC2\{|get, set|} :[deadlock free]:
+assert SYNC2\{|get, set|} :[divergence free]:
+assert SYNC2\{|get, set|} :[deterministic]:
+
+
+assert INTERFACE2 :[deadlock free]:
+assert INTERFACE2 :[divergence free]:
+assert INTERFACE2 :[deterministic]:
+
+
+channel a, b, c
+
+
+INTERFACE3 = 
+  a -> input_call?a_num -> set!a_num -> input_ret -> INTERFACE3
+  []
+  b -> output_call -> get?a_num -> output_ret!a_num -> INTERFACE3 	
+
+
+SYNC3 = 
+  INTERFACE3
+  [|{| get, set |}|]
+  MEMORY(1)
+  
+  
+assert SYNC3 :[deadlock free]:
+assert SYNC3 :[divergence free]:
+assert SYNC3 :[deterministic]:
+
+assert SYNC3\{|get, set, a, b, c |} :[deadlock free]:
+assert SYNC3\{|get, set, a, b, c |} :[divergence free]:
+assert SYNC3\{|get, set, a, b, c |} :[deterministic]:
+
+transparent normal
+assert normal(SYNC3)\{|get, set, a, b, c |} :[deterministic]:
+
+assert INTERFACE3 :[deadlock free]:
+assert INTERFACE3 :[divergence free]:
+assert INTERFACE3 :[deterministic]:

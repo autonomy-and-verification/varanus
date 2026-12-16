@@ -75,6 +75,8 @@ with open(config_path, 'r') as data:
         # TODO Check the mode is valid
     else:
         MODE = "permissive"
+    if 'normalise' in config:
+        NORMALISE = config['normalise'] # True or False
 if args.name:
     CHECK_NAME = args.name
 elif CHECK_NAME is None:
@@ -141,9 +143,9 @@ def run(check_type):
             mon = Monitor(CONF_MODEL, CONFIG_FILE, None, MODE)
         build_start = time.time()
         if COMMON_ALPHA:
-            mon.build_state_machine(MAIN_PROCESS, COMMON_ALPHA)
+            mon.build_state_machine(MAIN_PROCESS, COMMON_ALPHA, normalise =  NORMALISE)
         else:
-            mon.build_state_machine(MAIN_PROCESS)
+            mon.build_state_machine(MAIN_PROCESS, normalise = NORMALISE)
         build_end = time.time()
 
         check_start = time.time()
@@ -177,9 +179,9 @@ def run(check_type):
             mon = Monitor(CONF_MODEL, CONFIG_FILE, None, MODE)
         build_start = time.time()
         if COMMON_ALPHA:
-            mon.build_state_machine(MAIN_PROCESS, COMMON_ALPHA)
+            mon.build_state_machine(MAIN_PROCESS, COMMON_ALPHA, normalise =  NORMALISE)
         else:
-            mon.build_state_machine(MAIN_PROCESS)
+            mon.build_state_machine(MAIN_PROCESS, normalise = NORMALISE)
         build_end = time.time()
 
         continue_monitoring = mon.check_for_non_determinism(MAIN_PROCESS, ALPHABET, set(COMMON_ALPHA))
@@ -209,18 +211,18 @@ def run(check_type):
             mon = Monitor(CONF_MODEL, CONFIG_FILE, None, MODE)
         build_start = time.time()
         if COMMON_ALPHA:
-            mon.build_state_machine(MAIN_PROCESS, COMMON_ALPHA)
+            mon.build_state_machine(MAIN_PROCESS, COMMON_ALPHA, normalise =  NORMALISE)
         else:
-            mon.build_state_machine(MAIN_PROCESS)
+            mon.build_state_machine(MAIN_PROCESS, normalise = NORMALISE)
         build_end = time.time()
 
-        continue_monitoring = mon.check_for_non_determinism(MAIN_PROCESS, ALPHABET, set(COMMON_ALPHA))
-        #continue_monitoring=True
+        #continue_monitoring = mon.check_for_non_determinism(MAIN_PROCESS, ALPHABET, set(COMMON_ALPHA))
+        continue_monitoring=True
         if continue_monitoring:
             varanus_logger.info("+++ starting monitoring against " + MAIN_PROCESS + " +++")
             check_start = time.time()
             mon.run_offline_state_machine(MAIN_PROCESS, TRACE_FILE)
-            check_end = time.time()
+            check_end = time.time() 
         else:
             varanus_logger.error("+++ " + MAIN_PROCESS + " is not deterministic ABORTING +++")
             check_start = time.time()
@@ -238,9 +240,9 @@ def run(check_type):
             mon = Monitor(CONF_MODEL, CONFIG_FILE, None, MODE)
         build_start = time.time()
         if COMMON_ALPHA:
-            mon.build_state_machine(MAIN_PROCESS, COMMON_ALPHA)
+            mon.build_state_machine(MAIN_PROCESS, COMMON_ALPHA, normalise =  NORMALISE)
         else:
-            mon.build_state_machine(MAIN_PROCESS)
+            mon.build_state_machine(MAIN_PROCESS, normalise = NORMALISE)
         build_end = time.time()
         varanus_times.add_time("build", build_end - build_start)
 

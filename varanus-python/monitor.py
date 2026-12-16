@@ -71,7 +71,7 @@ class Monitor(object):
         else:
             self.fdr.load_model(model_path)
 
-    def build_state_machine(self, main_process, common_alphabet=None):
+    def build_state_machine(self, main_process, common_alphabet=None, normalise=False):
         """Builds a CSPStateMachine object for the main_process. If common_alphabet is set, it should be a list of
         events to hide in the main_process"""
         assert(common_alphabet is None or type(common_alphabet) is list)
@@ -95,6 +95,12 @@ class Monitor(object):
             main_process = str(main_process + "\diff(Events, {|"+ to_hide +"|})")
 
         csp_sm = CSPStateMachine(mode=self.mode)
+
+        if normalise == True:
+            print("Normalising")
+            main_process = str("normal (" + main_process + ")")
+        
+        print(main_process)
         self.process = self.fdr.convert_to_state_machine(main_process, csp_sm)  # CSPStateMachine(dict_sm, self.config_file)
 
     def check_result(self, event, result):
