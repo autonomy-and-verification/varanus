@@ -57,7 +57,7 @@ ROVER_INSPECTING(InspectedWPs, Rad, wp) =
     radiation_level?r:({Red, Orange}) -> ROVER_ABORTING
 
 ROVER_ENDING(Rad) = 
-    mission_complete -> SKIP -- Without mission_complete, can cause non-determinsim. Either we skip (tau) and start again (mission_start) or we get another radiation_level
+    mission_complete -> SKIP -- Without mission_complete, can cause non-determinism. Either we skip (tau) and start again (mission_start) or we get another radiation_level
     []
     radiation_level?Green -> ROVER_ENDING(Green)
     []
@@ -110,51 +110,98 @@ assert ROVER_SYSTEM\{|mission_start, mission_complete, mission_abort|} :[determi
 
 -- Check REQ1: Rover shall inspect each waypoint unless radiation level is Red or Orange
 
-alphaREQ1 = {|inspected, radiation_level|}
+
+alphaREQ1 = {|inspected, radiation_level, mission_abort, mission_complete|}
 REQ1(InspectedWPs) = 
-	inspected?wp ->  (if diff(waypointID, union(InspectedWPs, {wp})) == {}  then SKIP else  REQ1(union(InspectedWPs, {wp})) )
+	inspected?wp ->  (if diff(waypointID, union(InspectedWPs, {wp})) == {}  then REQ1_END else  REQ1(union(InspectedWPs, {wp})) )
 	[]
-	radiation_level?r:({Red, Orange}) -> SKIP
+	radiation_level?r:({Red, Orange}) -> REQ1_ABORT
 	[]
 	radiation_level?Green -> REQ1(InspectedWPs)
 
-assert ROVER_SYSTEM\(diff(Events, alphaREQ1))   [T= REQ1({})
+REQ1_ABORT =
+radiation_level?_ -> REQ1_ABORT
+[]
+mission_abort -> SKIP
 
+REQ1_END = 
+radiation_level?Green -> REQ1_END
+[]
+radiation_level?r:({Red, Orange}) -> REQ1_ABORT
+[]
+mission_complete -> SKIP
+
+--assert ROVER_SYSTEM\(diff(Events, alphaREQ1))   [T= REQ1({})
+assert  REQ1({})  [T=  ROVER_SYSTEM\(diff(Events, alphaREQ1)) 
 
 -- Check REQ2: Rover shall inspect each waypoint at least once
-alphaREQ2 = {|inspected|}
+alphaREQ2 = {|inspected, mission_abort, mission_complete|}
 REQ2(InspectedWPs) = 
 	inspected?wp:(InspectedWPs) -> REQ2(InspectedWPs)
 	[]
-	inspected?wp:(diff(waypointID, InspectedWPs)) -> (if diff(waypointID, union(InspectedWPs, {wp})) == {}  then SKIP else  REQ2(union(InspectedWPs, {wp})) ) 
+	inspected?wp:(diff(waypointID, InspectedWPs)) -> (if diff(waypointID, union(InspectedWPs, {wp})) == {}  then REQ2_END else  REQ2(union(InspectedWPs, {wp})) ) 
+	[]
+	mission_abort -> SKIP
 	
-	 		 
+REQ2_END = mission_complete -> SKIP
+[]
+	mission_abort -> SKIP
 
-assert ROVER_SYSTEM\(diff(Events, alphaREQ2))   [T= REQ2({})
+
+--assert ROVER_SYSTEM\(diff(Events, alphaREQ2))   [T= REQ2({})
+assert  REQ2({})  [T=  ROVER_SYSTEM\(diff(Events, alphaREQ2)) 
 
 --Check REQ3: Rover shall return to the entrance and abort if radiation level is Red or Orange
 alphaREQ3 = {|radiation_level, move, mission_abort, mission_complete |}
 REQ3 = 
     radiation_level?Green -> REQ3
     []
-    move?wp:({1..5}) -> REQ3
+    move?wp:({0..5}) -> REQ3
     []
-    radiation_level?r:({Red, Orange}) -> move.0 -> mission_abort -> SKIP 
+    mission_complete -> SKIP
+    []
+    radiation_level?r:({Red, Orange}) -> REQ3_ABORT(False)
     
-assert ROVER_SYSTEM\(diff(Events, alphaREQ3))   [T= REQ3
+REQ3_ABORT(at_door) =
+(at_door == False) & move.0 -> REQ3_ABORT(True)
+[]
+radiation_level?_ -> REQ3_ABORT(at_door)
+[]
+mission_abort -> SKIP  
+    
+--assert ROVER_SYSTEM\(diff(Events, alphaREQ3))   [T= REQ3
+assert  REQ3  [T=  ROVER_SYSTEM\(diff(Events, alphaREQ3)) 
 
 
 -- Check  REQ4: Rover shall complete all inspections or abort due to Red or Orange radiation level
 
+channel abort_signal
+
 alphaREQ4 = {|inspected, mission_complete, mission_abort, move, radiation_level |}
-REQ4(InspectedWPs) = 
+OtherEvents = diff(Events, alphaREQ4)
+REQ4 = 
+(REQ4_MOVE({})
+[|{abort_signal, mission_abort}|]
+REQ4_RAD) \{|abort_signal|}
+
+
+REQ4_MOVE(InspectedWPs) =
 move?wp:({0..5}) -> inspected.wp ->  (if diff(waypointID, union(InspectedWPs, {wp})) == {} 
 			  then mission_complete -> SKIP
-			  else  REQ4(union(InspectedWPs, {wp})) 
+			  else  REQ4_MOVE(union(InspectedWPs, {wp})) 
 			  )
 []
-radiation_level?Green -> REQ4(InspectedWPs)
-[]
-radiation_level?r:({Red, Orange}) -> move.0 -> mission_abort -> SKIP
+abort_signal -> move.0 -> mission_abort -> SKIP
 
-assert ROVER_SYSTEM\(diff(Events, alphaREQ4)) [T= REQ4({})
+			
+REQ4_RAD = 
+radiation_level?Green -> REQ4_RAD
+[]
+radiation_level?r:({Red, Orange}) -> abort_signal -> REQ4_RAD
+[]
+mission_abort -> SKIP
+
+
+assert ROVER_SYSTEM\(diff(Events, alphaREQ4)) [T= REQ4
+assert REQ4  [T=  ROVER_SYSTEM\(diff(Events, alphaREQ4))
+
