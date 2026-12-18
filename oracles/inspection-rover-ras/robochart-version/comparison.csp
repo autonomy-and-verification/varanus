@@ -1,5 +1,5 @@
 
-include "rover_model4.csp"
+include "rover_model4.csp" -- This version uses waypoints 0..2 like the RoboCart CSP
 include "file_main.csp"
 
 RC = stm0::D__(0,const_stm0_first,const_stm0_WPs)[[
