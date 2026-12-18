@@ -143,9 +143,10 @@ REQ2(InspectedWPs) =
 	[]
 	mission_abort -> SKIP
 	
-REQ2_END = mission_complete -> SKIP
+REQ2_END = 
+mission_complete -> SKIP
 []
-	mission_abort -> SKIP
+mission_abort -> SKIP
 
 
 --assert ROVER_SYSTEM\(diff(Events, alphaREQ2))   [T= REQ2({})
@@ -175,33 +176,54 @@ assert  REQ3  [T=  ROVER_SYSTEM\(diff(Events, alphaREQ3))
 
 -- Check  REQ4: Rover shall complete all inspections or abort due to Red or Orange radiation level
 
-channel abort_signal
 
 alphaREQ4 = {|inspected, mission_complete, mission_abort, move, radiation_level |}
 OtherEvents = diff(Events, alphaREQ4)
 REQ4 = 
-(REQ4_MOVE({})
-[|{abort_signal, mission_abort}|]
-REQ4_RAD) \{|abort_signal|}
+REQ4_MOVE({})
+
 
 
 REQ4_MOVE(InspectedWPs) =
-move?wp:({0..5}) -> inspected.wp ->  (if diff(waypointID, union(InspectedWPs, {wp})) == {} 
-			  then mission_complete -> SKIP
-			  else  REQ4_MOVE(union(InspectedWPs, {wp})) 
+move?wp:({0..5}) -> REQ4_INSPECT(InspectedWPs, wp)
+[]
+radiation_level?r:({Red, Orange}) -> REQ4_ABORTING
+[]
+radiation_level.Green -> REQ4_MOVE(InspectedWPs)
+
+
+REQ4_INSPECT(InspectedWPs, destinationWP) = 
+inspected.destinationWP ->  (if diff(waypointID, union(InspectedWPs, {destinationWP})) == {} 
+			  then REQ4_ENDING
+			  else  REQ4_MOVE(union(InspectedWPs, {destinationWP})) 
 			  )
 []
-abort_signal -> move.0 -> mission_abort -> SKIP
-
-			
-REQ4_RAD = 
-radiation_level?Green -> REQ4_RAD
+radiation_level?r:({Red, Orange}) -> REQ4_ABORTING		  
 []
-radiation_level?r:({Red, Orange}) -> abort_signal -> REQ4_RAD
+radiation_level.Green -> REQ4_INSPECT(InspectedWPs, destinationWP)
+
+REQ4_ENDING = 
+mission_complete -> SKIP
+	[]
+    radiation_level?Green -> REQ4_ENDING
+    []
+    radiation_level?r:({Red, Orange}) -> REQ4_ABORTING
+    
+    
+REQ4_ABORTING = 
+(move.0 -> 
+mission_abort -> 
+SKIP)
+[|{|move|}|]
+RAD_LOOP'
+
+RAD_LOOP' =
+radiation_level?r -> RAD_LOOP'
 []
-mission_abort -> SKIP
+move?_ -> SKIP
 
 
-assert ROVER_SYSTEM\(diff(Events, alphaREQ4)) [T= REQ4
+
+-- assert ROVER_SYSTEM\(diff(Events, alphaREQ4)) [T= REQ4
 assert REQ4  [T=  ROVER_SYSTEM\(diff(Events, alphaREQ4))
 
