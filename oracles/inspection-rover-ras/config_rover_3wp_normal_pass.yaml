@@ -1,0 +1,11 @@
+---
+alphabet: [inspect, inspected, arrived_at, radiation_level, move, mission_complete, mission_abort]
+common_alphabet: [inspect, inspected, arrived_at, radiation_level, move, mission_complete, mission_abort]
+#  
+main_process: "normal(ROVER_SYSTEM)"
+model: "robochart-version/comparison.csp" 
+trace_file: "trace-json-pass.txt"
+name: "rover_csp_model_ras_3wp_normal_pass_trace_fails"
+mode: "strict"
+map:   "radiation_event_map.json" 
+
